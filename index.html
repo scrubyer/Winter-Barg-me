@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Winter Bargeme</title>
+<meta name="claude:search" content="Jeu d'ambiance en équipes pour une soirée autour du feu : on saisit les joueurs, on forme deux équipes au hasard ou à la main, puis on fait défiler des cartes de mini-jeux (duels, épreuves d'équipe, quiz, votes, défis, règles temporaires). Chaque mini-jeu désigne l'équipe gagnante. Écran sombre couleur braise, éditeur de cartes intégré, fonctionne hors connexion.">
+<meta name="theme-color" content="#140d0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bargeme">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#140d0b;--card:#231714;--card2:#2e1f1a;--line:#3d2a23;--ink:#f7ece2;--muted:#bfa999;--ember:#ff7a2f;--t0:#ff8a3d;--t1:#5aa9ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{max-width:640px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:16px}
+h1{font-size:44px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.1;margin:0;font-weight:800}
+h3{font-size:18px;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:10px 18px;background:var(--card2);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+button:disabled{opacity:.4}
+.big{min-height:60px;font-size:19px;width:100%}
+.main{background:var(--ember);color:#1b0d05}
+.ghost{background:transparent;border:2px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.col{display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar>.grow{flex:1}
+.back{background:transparent;padding:8px 4px;min-height:44px;color:var(--muted);font-weight:600}
+input,select,textarea{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;width:100%}
+textarea{min-height:120px;resize:vertical;line-height:1.45}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600}
+.panel{background:var(--card);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* accueil */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-top:4vh}
+.fire{width:min(68vw,300px);height:auto;display:block}
+.fl{transform-origin:100px 160px;animation:fl 1.4s ease-in-out infinite alternate}
+.fl2{transform-origin:100px 160px;animation:fl 1.1s ease-in-out infinite alternate-reverse}
+@keyframes fl{to{transform:scale(1.05,.93) skewX(3deg)}}
+@media(prefers-reduced-motion:reduce){.fl,.fl2{animation:none}}
+.teamsline{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.t0{color:var(--t0)}.t1{color:var(--t1)}
+.bg0{background:var(--t0);color:#1d0c02}.bg1{background:var(--t1);color:#04142a}
+
+/* équipes */
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.team{background:var(--card);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;border-top:5px solid var(--c)}
+.team input.tn{font-weight:800;color:var(--c);padding:8px 10px}
+.pl{display:flex;align-items:center;background:var(--card2);border-radius:12px;min-height:46px}
+.pl button{background:transparent;min-height:46px;border-radius:12px}
+.pl .nm{flex:1;text-align:left;padding:8px 10px;font-weight:600;overflow-wrap:anywhere}
+.pl .x{padding:8px 12px;color:var(--muted);font-weight:400;font-size:20px}
+.hint{font-size:14px;color:var(--muted)}
+
+/* jeu */
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:8px 14px}
+.score b{font-size:26px}
+.score .s0{color:var(--t0)}.score .s1{color:var(--t1);text-align:right}
+.score .mid{font-size:13px;color:var(--muted);text-align:center}
+.rules{display:flex;gap:6px;flex-wrap:wrap}
+.rules span{font-size:13px;background:#2a3418;color:#d8f5a2;border-radius:999px;padding:4px 10px}
+.game{flex:1;display:flex;flex-direction:column;gap:14px}
+.cardx{flex:1;min-height:300px;border-radius:28px;padding:22px 20px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(160deg,var(--card2),var(--card));border:2px solid var(--tc);box-shadow:0 0 60px -20px var(--tc)}
+.cardx .ty{align-self:flex-start;background:var(--tc);color:#140d0b;border-radius:999px;padding:5px 14px;font-weight:800;font-size:15px}
+.cardx .tx{font-size:clamp(23px,6.2vw,32px);line-height:1.25;font-weight:700;flex:1;display:flex;align-items:center;white-space:pre-line}
+.cardx .tx em{font-style:normal;color:var(--ember)}
+.rep{background:#0004;border-radius:14px;padding:12px 14px;font-weight:700}
+.timer{font-size:56px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1}
+.timer.end{color:#ff5d5d}
+.win{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.win button{min-height:76px;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sub button{font-size:14px;min-height:44px;padding:6px;background:transparent;border:2px solid var(--line);color:var(--muted)}
+
+/* fin */
+.trophy{font-size:20px;text-align:center}
+.hist{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.hist div{display:flex;gap:10px;align-items:baseline;background:var(--card);padding:8px 12px;border-radius:12px}
+.hist div span:first-child{flex:none;width:14px;height:14px;border-radius:50%;align-self:center}
+
+/* éditeur */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;background:var(--card);border:2px solid var(--line)}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cl{display:flex;flex-direction:column;gap:8px}
+.ci{display:flex;gap:10px;align-items:stretch;background:var(--card);border-radius:16px;padding:10px 10px 10px 14px;border-left:5px solid var(--tc)}
+.ci.off{opacity:.45}
+.ci .t{flex:1;font-size:15px;line-height:1.4;text-align:left;background:transparent;padding:0;min-height:44px;font-weight:500}
+.ci .t small{display:block;color:var(--muted);font-weight:700;font-size:12px;margin-bottom:2px}
+.sw{flex:none;width:52px;min-height:44px;padding:0;background:transparent;display:grid;place-items:center}
+.sw i{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;display:block}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left .15s}
+.sw.on i{background:var(--ember)}.sw.on i::after{left:19px;background:#fff}
+.vars{display:flex;gap:6px;flex-wrap:wrap}
+.vars button{min-height:36px;padding:4px 10px;font-size:13px;border-radius:10px;background:#3a2a20;color:#ffc79e;font-family:ui-monospace,Menlo,monospace;font-weight:500}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.types button{text-align:left;font-size:15px;border:2px solid var(--line);background:var(--card)}
+.types button.on{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 22%,var(--card))}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg button{border:2px solid var(--line);background:var(--card);font-size:15px;padding:6px}
+.seg button.on{border-color:var(--ember);background:#3b2014}
+
+/* modale */
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
+.modal .panel{width:100%;max-width:520px;max-height:92vh;overflow:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:15px;z-index:10}
+</style>
+</head>
+<body>
+<div id="app"><p>Chargement…</p></div>
+<div id="layer"></div>
+<script>
+{
+const KEY='winterBargeme.v1';
+const TYPES={
+ duel:{l:'Duel',c:'#ff6b5e',d:'Un joueur de chaque équipe s\'affronte'},
+ equipe:{l:'Équipe contre équipe',c:'#ffb547',d:'Les deux équipes au complet'},
+ quiz:{l:'Quiz',c:'#a99bff',d:'La première équipe qui trouve gagne'},
+ vote:{l:'Vote',c:'#ff85c8',d:'Tout le monde pointe quelqu\'un'},
+ defi:{l:'Défi',c:'#ffe066',d:'Un joueur porte son équipe'},
+ regle:{l:'Règle',c:'#b4ec6c',d:'Dure plusieurs manches'}
+};
+const VARS=[
+ ['joueur','un joueur au hasard'],
+ ['adversaire','un joueur de l\'autre équipe que {joueur}'],
+ ['coequipier','un coéquipier de {joueur}'],
+ ['equipe','l\'équipe de {joueur} (ou une équipe au hasard)'],
+ ['autreEquipe','l\'autre équipe'],
+ ['lettre','une lettre au hasard']
+];
+const D=[
+ // duels
+ ['duel','{joueur} contre {adversaire} : concours de regard. Le premier qui cligne des yeux ou qui rigole perd.'],
+ ['duel','{joueur} contre {adversaire} : pierre-feuille-ciseaux, en deux manches gagnantes.'],
+ ['duel','{joueur} contre {adversaire} : citez chacun votre tour une marque de voiture. Le premier qui sèche ou qui répète perd.'],
+ ['duel','{joueur} contre {adversaire} : debout sur un pied, les yeux fermés. Le dernier qui tient gagne. (Loin du feu !)'],
+ ['duel','{joueur} contre {adversaire} : bras de fer de pouces, en deux manches gagnantes.'],
+ ['duel','{joueur} contre {adversaire} : chacun imite un animal. Le meneur désigne l\'imitation la plus réussie.'],
+ ['duel','{joueur} contre {adversaire} : citez chacun votre tour un pays qui commence par la lettre {lettre}. Le premier qui sèche perd.'],
+ ['duel','{joueur} contre {adversaire} : 30 secondes chacun pour faire rire l\'autre, sans le toucher. Celui qui craque perd.',0,30],
+ ['duel','{joueur} contre {adversaire} : chantez chacun votre tour un morceau de chanson qui contient le mot « feu ». Le premier qui sèche perd.'],
+ ['duel','{joueur} contre {adversaire} : récitez l\'alphabet à l\'envers. Le meneur chronomètre, le plus rapide gagne.'],
+ // équipes
+ ['equipe','45 secondes par équipe pour citer un maximum de films avec un animal dans le titre. L\'équipe qui en cite le plus gagne.',0,45],
+ ['equipe','En silence total, chaque équipe se range par date d\'anniversaire. La première rangée sans erreur gagne.'],
+ ['equipe','Téléphone sans fil : le meneur chuchote une phrase au premier joueur de chaque équipe, qui la fait passer de bouche à oreille. L\'équipe qui arrive à la phrase la plus fidèle gagne.'],
+ ['equipe','Deux minutes pour inventer un cri de guerre d\'équipe. Le meneur désigne le plus convaincant.',0,120],
+ ['equipe','Course aux objets, en marchant : rapportez au meneur une chaussure, une pomme de pin, un objet rouge, une chaussette et un bout de bois. La première équipe complète gagne.'],
+ ['equipe','Chaque équipe doit trouver 10 choses qu\'on emporte en camping, en 60 secondes. La première à 10 gagne.',0,60],
+ ['equipe','Les yeux fermés, chaque équipe compte jusqu\'à 15, un nombre par personne, sans ordre fixé. Si deux joueurs parlent en même temps, on repart de 1. La première équipe à 15 gagne.'],
+ ['equipe','Histoire en chaîne : une phrase par joueur, en commençant par « Cette nuit-là, autour du feu… ». Le meneur désigne l\'histoire la plus folle.'],
+ ['equipe','Chaque équipe a 45 secondes pour citer un maximum de mots qui commencent par {lettre}. Le meneur compte.',0,45],
+ ['equipe','Mime d\'équipe : chaque équipe mime un film choisi par l\'autre, tous ensemble. La plus rapide à faire deviner gagne.',0,60],
+ ['equipe','Statues : tout le monde se fige. Le meneur raconte n\'importe quoi pour faire bouger les joueurs. La dernière équipe avec un joueur immobile gagne.'],
+ // quiz
+ ['quiz','Quel est le plus long fleuve de France ?','La Loire'],
+ ['quiz','Combien de cœurs a une pieuvre ?','Trois'],
+ ['quiz','En quelle année l\'homme a-t-il marché sur la Lune pour la première fois ?','1969'],
+ ['quiz','Quel est le seul mammifère capable de vraiment voler ?','La chauve-souris'],
+ ['quiz','Quelle est la capitale de l\'Australie ?','Canberra'],
+ ['quiz','Combien de temps met la lumière du Soleil pour arriver jusqu\'à nous ?','Environ 8 minutes'],
+ ['quiz','Quel élément chimique a pour symbole Fe ?','Le fer'],
+ ['quiz','Combien d\'os compte le corps d\'un adulte ?','206'],
+ ['quiz','Quelle planète est la plus proche du Soleil ?','Mercure'],
+ ['quiz','Combien y a-t-il de départements en France métropolitaine ?','96'],
+ ['quiz','Quel animal dort debout et peut dormir les yeux ouverts : le cheval ou la vache ?','Le cheval'],
+ // votes
+ ['vote','Au signal, tout le monde pointe du doigt : qui se perdrait le premier en forêt ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
+ ['vote','Au signal, tout le monde pointe du doigt : qui raconte les pires blagues ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
+ ['vote','Au signal, tout le monde pointe du doigt : qui survivrait le plus longtemps seul sur une île ? L\'équipe qui reçoit le plus de doigts gagne la manche.'],
+ ['vote','Au signal, tout le monde pointe du doigt : qui s\'endormira le premier ce soir ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
+ ['vote','Au signal, tout le monde pointe du doigt : qui a le plus de chances de devenir célèbre ? L\'équipe qui reçoit le plus de doigts gagne la manche.'],
+ ['vote','Au signal, tout le monde pointe du doigt : qui mangerait le dernier chamallow sans demander ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
+ // défis
+ ['defi','{joueur} récite les mois de l\'année à l\'envers en moins de 15 secondes. Réussi : {equipe} gagne. Raté : {autreEquipe} gagne.',0,15],
+ ['defi','{joueur} garde son sérieux 30 secondes pendant que {autreEquipe} essaie de le faire rire, sans le toucher. Tenu : {equipe} gagne.',0,30],
+ ['defi','{joueur} cite 5 prénoms qui commencent par {lettre} en 10 secondes. Réussi : {equipe} gagne.',0,10],
+ ['defi','{joueur} fait le tour du cercle avec un objet en équilibre sur la tête, choisi par {autreEquipe}. S\'il tombe, {autreEquipe} gagne.'],
+ ['defi','{joueur} mime un film choisi par {autreEquipe} pour son équipe. Trouvé en 45 secondes : {equipe} gagne.',0,45],
+ ['defi','{joueur} donne, les yeux fermés, le prénom de tous les joueurs de {autreEquipe} en 5 secondes. Réussi : {equipe} gagne.',0,5],
+ ['defi','{joueur} et {coequipier} doivent dire le même mot en même temps, au bout de 3 essais maximum. Réussi : {equipe} gagne.'],
+ ['defi','{joueur} parle pendant 30 secondes sur un sujet choisi par {autreEquipe}, sans hésiter ni dire « euh ». Réussi : {equipe} gagne.',0,30],
+ // règles
+ ['regle','Interdit de dire « oui » ou « non ». Le meneur compte les fautes de chaque équipe.',0,0,5],
+ ['regle','Interdit d\'appeler quelqu\'un par son prénom. Le meneur compte les fautes de chaque équipe.',0,0,5],
+ ['regle','Quand {joueur} lève la main, tout le monde doit l\'imiter. Le dernier à lever la main donne une faute à son équipe.',0,0,6],
+ ['regle','Tout le monde parle avec un accent choisi par {joueur}. Chaque oubli compte comme une faute.',0,0,4],
+ ['regle','Interdit de montrer quelqu\'un du doigt. Le meneur compte les fautes de chaque équipe.',0,0,5],
+ ['regle','Chaque phrase doit commencer par « Chef, ». Le meneur compte les fautes de chaque équipe.',0,0,4]
+];
+const DEFAULT=D.map((c,i)=>({id:'g'+String(i+1).padStart(2,'0'),type:c[0],text:c[1],rep:c[2]||'',chrono:c[3]||0,duree:c[4]||0}));
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+function load(){
+ let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ d=d&&typeof d==='object'?d:{};
+ d.teams=Array.isArray(d.teams)&&d.teams.length===2?d.teams:['Les Braises','Les Glaçons'];
+ d.players=Array.isArray(d.players)?d.players:[];
+ d.deck=Array.isArray(d.deck)?d.deck:[];
+ d.deleted=Array.isArray(d.deleted)?d.deleted:[];
+ const ids=new Set(d.deck.map(c=>c.id));
+ DEFAULT.forEach(c=>{if(!ids.has(c.id)&&!d.deleted.includes(c.id))d.deck.push({...c,on:true})});
+ d.opts=d.opts||{n:25,types:Object.keys(TYPES)};
+ d.game=d.game||null;
+ return d;
+}
+let S=load();
+let view='home',ed={f:'all',q:''},tm=null,AC=null,lock=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),1800)}
+function team(i){return S.players.filter(p=>p.team===i).map(p=>p.name)}
+
+/* ---------- tirage des joueurs ---------- */
+function pick(list,g,not){
+ const l=list.filter(p=>p!==not);if(!l.length)return null;
+ const u=p=>g.used[p]||0;const m=Math.min(...l.map(u));
+ const p=rnd(l.filter(x=>u(x)===m));g.used[p]=u(p)+1;return p;
+}
+function resolve(text,g,ctx){
+ const need=k=>text.includes('{'+k+'}');
+ if(!ctx.ready){
+  let jt=Math.random()<.5?0:1;if(!team(jt).length)jt=1-jt;
+  ctx.jt=jt;ctx.ready=true;
+  if(need('joueur')||need('adversaire')||need('coequipier'))ctx.joueur=pick(team(jt),g);
+  ctx.lettre=rnd('ABCDEFGHJLMNOPRST'.split(''));
+ }
+ if(need('adversaire')&&ctx.adversaire==null)ctx.adversaire=pick(team(1-ctx.jt),g)||'quelqu\'un d\'en face';
+ if(need('coequipier')&&ctx.coequipier==null)ctx.coequipier=pick(team(ctx.jt),g,ctx.joueur)||'un coéquipier';
+ const v={joueur:ctx.joueur||'quelqu\'un',adversaire:ctx.adversaire,coequipier:ctx.coequipier,equipe:S.teams[ctx.jt],autreEquipe:S.teams[1-ctx.jt],lettre:ctx.lettre};
+ return text.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
+}
+
+/* ---------- partie ---------- */
+function newGame(){
+ const pool=shuffle(S.deck.filter(c=>c.on&&S.opts.types.includes(c.type)));
+ const q=(S.opts.n?pool.slice(0,S.opts.n):pool).map(c=>c.id);
+ S.game={queue:q,total:q.length,n:0,score:[0,0],hist:[],rules:[],used:{},undo:[],cur:null,done:false};
+ next();save();go('play');
+}
+function next(){
+ const g=S.game;
+ const e=g.rules.findIndex(r=>r.left<=0);
+ if(e>=0){const r=g.rules.splice(e,1)[0];g.cur={type:'regle',fin:true,text:r.text};return}
+ if(!g.queue.length){
+  if(g.rules.length){const r=g.rules.shift();g.cur={type:'regle',fin:true,text:r.text};return}
+  g.cur=null;g.done=true;return;
+ }
+ const id=g.queue.shift();const c=S.deck.find(x=>x.id===id);
+ if(!c)return next();
+ g.n++;const ctx={};
+ g.cur={type:c.type,text:resolve(c.text,g,ctx),rep:c.rep?resolve(c.rep,g,ctx):'',chrono:+c.chrono||0,duree:+c.duree||0};
+}
+function result(w){
+ const g=S.game;stopTimer();
+ g.undo.push(JSON.stringify({...g,undo:[]}));if(g.undo.length>20)g.undo.shift();
+ const c=g.cur;
+ if(c.type==='regle'&&!c.fin)g.rules.push({text:c.text,left:c.duree||5});
+ else if(w!=='skip'){if(w===0||w===1)g.score[w]++;g.hist.push({type:c.type,text:c.text,w,fin:!!c.fin})}
+ if(c.type!=='regle')g.rules.forEach(r=>r.left--);
+ next();save();render();
+}
+function undo(){
+ const g=S.game;if(!g||!g.undo.length)return;
+ stopTimer();const u=g.undo;const p=JSON.parse(u.pop());p.undo=u;S.game=p;save();go('play');toast('Dernière manche annulée');
+}
+
+/* ---------- chrono ---------- */
+function startTimer(s){
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+ stopTimer();tm={end:Date.now()+s*1000,id:setInterval(tick,200)};tick();
+}
+function stopTimer(){if(tm){clearInterval(tm.id);tm=null}}
+function tick(){
+ const el=$('#timer');if(!tm)return;
+ const left=Math.max(0,Math.ceil((tm.end-Date.now())/1000));
+ if(el){el.textContent=left;el.classList.toggle('end',left<=5)}
+ if(left<=0){stopTimer();beep();if(el)el.textContent='Temps écoulé !'}
+}
+function beep(){
+ try{if(AC)[0,.3,.6].forEach(t=>{const o=AC.createOscillator(),v=AC.createGain();o.frequency.value=880;o.connect(v);v.connect(AC.destination);const n=AC.currentTime+t;v.gain.setValueAtTime(.35,n);v.gain.exponentialRampToValueAtTime(.001,n+.25);o.start(n);o.stop(n+.25)})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}
+}
+async function wake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+
+/* ---------- vues ---------- */
+const FIRE=`<svg class="fire" viewBox="0 0 200 190" aria-hidden="true"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ff7a2f" stop-opacity=".5"/><stop offset="1" stop-color="#ff7a2f" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="120" r="92" fill="url(#gl)"/><g class="fl"><path d="M100 22C132 64 152 92 142 132C135 158 65 158 58 132C50 100 80 86 100 22Z" fill="#ff5f1f"/></g><g class="fl2"><path d="M100 64C120 92 130 110 124 136C119 153 81 153 76 136C71 115 90 101 100 64Z" fill="#ffa834"/><path d="M100 100C111 116 114 127 111 140C108 150 92 150 89 140C86 129 95 118 100 100Z" fill="#ffe7a0"/></g><rect x="38" y="146" width="124" height="17" rx="8.5" fill="#6b3b22" transform="rotate(11 100 154)"/><rect x="38" y="146" width="124" height="17" rx="8.5" fill="#8a4c2c" transform="rotate(-11 100 154)"/></svg>`;
+
+function vHome(){
+ const g=S.game&&!S.game.done;
+ const n0=team(0).length,n1=team(1).length;
+ return `<div class="hero">${FIRE}<h1>Winter Bargeme</h1><p class="muted">Les jeux du feu de camp, équipe contre équipe</p>
+ ${S.players.length?`<div class="teamsline"><span class="t0">${esc(S.teams[0])} (${n0})</span><span class="muted">contre</span><span class="t1">${esc(S.teams[1])} (${n1})</span></div>`:''}</div>
+ <div class="col">
+ ${g?`<button class="big main" data-a="resume">Reprendre la partie (manche ${S.game.n}/${S.game.total})</button>`:''}
+ <button class="big ${g?'':'main'}" data-a="go" data-v="setup">Nouvelle partie</button>
+ <button class="big" data-a="go" data-v="players">Joueurs et équipes</button>
+ <button class="big" data-a="go" data-v="editor">Éditeur de cartes</button>
+ </div>`;
+}
+
+function vPlayers(){
+ const col=i=>`<div class="team" style="--c:var(--t${i})">
+  <input class="tn" data-team="${i}" value="${esc(S.teams[i])}" aria-label="Nom de l'équipe ${i+1}" maxlength="24">
+  ${S.players.map((p,k)=>p.team===i?`<div class="pl"><button class="nm" data-a="swap" data-v="${k}" title="Changer d'équipe">${esc(p.name)}</button><button class="x" data-a="del" data-v="${k}" aria-label="Retirer ${esc(p.name)}">×</button></div>`:'').join('')}
+  <p class="hint">${team(i).length} joueur${team(i).length>1?'s':''}</p></div>`;
+ return `<div class="bar"><button class="back" data-a="go" data-v="home">‹ Accueil</button></div>
+ <h2>Joueurs et équipes</h2>
+ <form id="addp" class="row"><input id="pname" placeholder="Prénom ou surnom" maxlength="24" autocomplete="off" style="flex:3"><button class="main" style="flex:1">Ajouter</button></form>
+ <div class="teams">${col(0)}${col(1)}</div>
+ <p class="hint"><b>À la main :</b> touche un prénom pour le faire passer dans l'autre équipe. <b>Au hasard :</b> le bouton ci-dessous fait deux équipes équilibrées.</p>
+ <div class="row"><button class="big" data-a="random" ${S.players.length<2?'disabled':''}>Équipes au hasard</button></div>
+ <div class="row"><button class="big main" data-a="go" data-v="setup">Continuer vers la partie</button></div>`;
+}
+
+function vSetup(){
+ const ok=team(0).length&&team(1).length;
+ const avail=S.deck.filter(c=>c.on&&S.opts.types.includes(c.type)).length;
+ const ns=[[15,'15'],[25,'25'],[40,'40'],[0,'Toutes']];
+ return `<div class="bar"><button class="back" data-a="go" data-v="home">‹ Accueil</button></div>
+ <h2>Nouvelle partie</h2>
+ <div class="panel"><h3>Équipes</h3>
+ ${ok?`<div class="teamsline" style="justify-content:flex-start"><span class="tag bg0">${esc(S.teams[0])} · ${team(0).length}</span><span class="tag bg1">${esc(S.teams[1])} · ${team(1).length}</span></div>
+ <p class="small muted">${esc(team(0).join(', '))}<br>${esc(team(1).join(', '))}</p>`:`<p class="muted">Il faut au moins un joueur dans chaque équipe.</p>`}
+ <button class="ghost" data-a="go" data-v="players">Modifier les joueurs</button></div>
+ <div class="panel"><h3>Nombre de manches</h3>
+ <div class="seg">${ns.map(([v,l])=>`<button class="${S.opts.n===v?'on':''}" data-a="setn" data-v="${v}">${l}</button>`).join('')}</div></div>
+ <div class="panel"><h3>Types de mini-jeux</h3>
+ <div class="types">${Object.entries(TYPES).map(([k,t])=>`<button style="--tc:${t.c}" class="${S.opts.types.includes(k)?'on':''}" data-a="settype" data-v="${k}">${t.l}<br><span class="small muted" style="font-weight:500">${t.d}</span></button>`).join('')}</div>
+ <p class="hint">${avail} cartes actives dans ces catégories.</p></div>
+ <button class="big main" data-a="start" ${ok&&avail?'':'disabled'}>Lancer la partie</button>`;
+}
+
+function vPlay(){
+ const g=S.game;if(!g)return vHome();
+ if(g.done)return vEnd();
+ const c=g.cur,t=TYPES[c.type];
+ const hl=s=>esc(s);
+ let body,act;
+ if(c.type==='regle'&&c.fin){
+  body=`<span class="ty">Fin de la règle</span><div class="tx">${hl(c.text)}</div><p class="muted">Quelle équipe a fait le moins de fautes ?</p>`;
+ }else{
+  body=`<span class="ty">${t.l}${c.type==='regle'?` · ${c.duree||5} manches`:''}</span><div class="tx">${hl(c.text)}</div>
+  ${c.rep?`<div id="rep">${c.show?`<div class="rep">Réponse : ${esc(c.rep)}</div>`:`<button class="ghost" data-a="rep" style="width:100%">Voir la réponse</button>`}</div>`:''}
+  ${c.chrono?`<div class="col"><div class="timer" id="timer">${c.chrono}</div><button class="ghost" data-a="timer" data-v="${c.chrono}">${tm?'Relancer':'Lancer'} le chrono (${c.chrono} s)</button></div>`:''}`;
+ }
+ if(c.type==='regle'&&!c.fin)act=`<button class="big main" data-a="res" data-v="ok">C'est parti, la règle commence</button>`;
+ else act=`<div class="win"><button class="bg0" data-a="res" data-v="0">${esc(S.teams[0])} gagne</button><button class="bg1" data-a="res" data-v="1">${esc(S.teams[1])} gagne</button></div>`;
+ return `<div class="bar"><button class="back" data-a="quit">‹ Menu</button><span class="grow"></span><button class="back" data-a="undo" ${g.undo.length?'':'disabled'}>Annuler ↺</button></div>
+ <div class="score"><b class="s0">${g.score[0]}</b><div class="mid">${esc(S.teams[0])} · ${esc(S.teams[1])}<br>Manche ${g.n}/${g.total}</div><b class="s1">${g.score[1]}</b></div>
+ ${g.rules.length?`<div class="rules">${g.rules.map(r=>`<span>Règle en cours (${Math.max(r.left,0)}) : ${esc(r.text.slice(0,42))}${r.text.length>42?'…':''}</span>`).join('')}</div>`:''}
+ <div class="game"><div class="cardx" style="--tc:${c.fin?TYPES.regle.c:t.c}">${body}</div>${act}
+ ${c.type==='regle'&&!c.fin?'':`<div class="sub"><button data-a="res" data-v="nul">Égalité</button><button data-a="res" data-v="skip">Passer</button><button data-a="endnow">Finir</button></div>`}</div>`;
+}
+
+function vEnd(){
+ const g=S.game,[a,b]=g.score;
+ const w=a===b?-1:(a>b?0:1);
+ return `<div class="hero">${FIRE}
+ ${w<0?`<h1>Égalité !</h1><p class="muted">Personne ne lâche rien. Une manche de départage ?</p>`:`<p class="trophy t${w}">Victoire de</p><h1 class="t${w}">${esc(S.teams[w])}</h1>`}
+ <div class="score" style="width:100%;margin-top:8px"><b class="s0">${a}</b><div class="mid">${esc(S.teams[0])} · ${esc(S.teams[1])}</div><b class="s1">${b}</b></div></div>
+ <div class="col"><button class="big main" data-a="go" data-v="setup">Rejouer</button>${g.undo.length?`<button class="big" data-a="undo">Annuler la dernière manche</button>`:''}<button class="big" data-a="home">Accueil</button></div>
+ <h3>Le récap</h3><div class="hist">${g.hist.map(h=>`<div><span style="background:${h.w===0?'var(--t0)':h.w===1?'var(--t1)':'var(--line)'}"></span><span>${h.fin?'Fin de règle : ':''}${esc(h.text)}</span></div>`).join('')||'<p class="muted">Aucune manche jouée.</p>'}</div>`;
+}
+
+function vEditor(){
+ const q=ed.q.toLowerCase();
+ const list=S.deck.filter(c=>(ed.f==='all'||c.type===ed.f)&&(!q||c.text.toLowerCase().includes(q)));
+ const on=S.deck.filter(c=>c.on).length;
+ return `<div class="bar"><button class="back" data-a="go" data-v="home">‹ Accueil</button><span class="grow"></span><button class="main" data-a="edit" data-v="">+ Nouvelle carte</button></div>
+ <h2>Éditeur de cartes</h2><p class="muted small">${S.deck.length} cartes, dont ${on} actives. Touche une carte pour la modifier, l'interrupteur pour l'activer ou la retirer des parties.</p>
+ <input id="q" type="search" placeholder="Chercher une carte" value="${esc(ed.q)}">
+ <div class="chips"><button class="${ed.f==='all'?'on':''}" data-a="filt" data-v="all">Toutes</button>${Object.entries(TYPES).map(([k,t])=>`<button class="${ed.f===k?'on':''}" data-a="filt" data-v="${k}">${t.l} · ${S.deck.filter(c=>c.type===k).length}</button>`).join('')}</div>
+ <div class="cl">${list.map(c=>`<div class="ci ${c.on?'':'off'}" style="--tc:${TYPES[c.type]?.c||'#888'}"><button class="t" data-a="edit" data-v="${esc(c.id)}"><small>${TYPES[c.type]?.l||c.type}${c.id[0]==='c'?' · perso':''}</small>${esc(c.text)}</button><button class="sw ${c.on?'on':''}" data-a="toggle" data-v="${esc(c.id)}" aria-label="Activer la carte" aria-pressed="${!!c.on}"><i></i></button></div>`).join('')||'<p class="muted">Aucune carte ici.</p>'}</div>
+ <div class="panel"><h3>Sauvegarde</h3><p class="small muted">Tes cartes sont gardées dans ce téléphone. Copie-les de temps en temps pour ne pas les perdre, ou pour les passer sur un autre téléphone.</p>
+ <div class="row"><button class="ghost" data-a="export">Copier mes cartes</button><button class="ghost" data-a="import">Coller des cartes</button></div>
+ <button class="ghost" data-a="reset">Remettre les cartes de base</button></div>`;
+}
+
+const VIEWS={home:vHome,players:vPlayers,setup:vSetup,play:vPlay,editor:vEditor};
+function render(){
+ $('#app').innerHTML=VIEWS[view]();
+ if(view==='play'&&tm)tick();
+}
+function go(v){view=v;if(v!=='play')stopTimer();else wake();render();scrollTo(0,0)}
+
+/* ---------- modales ---------- */
+function modal(html){$('#layer').innerHTML=`<div class="modal" data-a="close"><div class="panel" role="dialog" aria-modal="true">${html}</div></div>`}
+function close(){$('#layer').innerHTML=''}
+let onYes=null;
+function ask(msg,yes,label='Oui'){onYes=yes;modal(`<h3>${esc(msg)}</h3><div class="row"><button data-a="close">Non</button><button class="main" data-a="yes">${esc(label)}</button></div>`)}
+
+let editing=null;
+function openEdit(id){
+ const c=id?S.deck.find(x=>x.id===id):{id:'',type:ed.f!=='all'?ed.f:'duel',text:'',rep:'',chrono:0,duree:5,on:true};
+ editing=id||null;
+ modal(`<h3>${id?'Modifier la carte':'Nouvelle carte'}</h3>
+ <label>Type<select id="e_type">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${c.type===k?'selected':''}>${t.l}</option>`).join('')}</select></label>
+ <label>Texte de la carte<textarea id="e_text" placeholder="Ex. : {joueur} raconte la pire soirée de {coequipier}…">${esc(c.text)}</textarea></label>
+ <div><p class="hint" style="margin-bottom:6px">Insérer un prénom tiré au hasard :</p><div class="vars">${VARS.map(([k,d])=>`<button type="button" data-a="ins" data-v="${k}" title="${esc(d)}">{${k}}</button>`).join('')}</div>
+ <p class="hint" style="margin-top:6px">{joueur} : quelqu'un au hasard · {adversaire} : quelqu'un de l'autre équipe · {coequipier} : quelqu'un de son équipe · {equipe} / {autreEquipe} : noms d'équipes · {lettre} : une lettre.</p></div>
+ <label id="w_rep">Réponse (quiz)<input id="e_rep" value="${esc(c.rep)}"></label>
+ <div class="row"><label>Chrono en secondes (0 = aucun)<input id="e_chrono" type="number" min="0" max="600" inputmode="numeric" value="${+c.chrono||0}"></label>
+ <label id="w_duree">Durée de la règle (manches)<input id="e_duree" type="number" min="1" max="30" inputmode="numeric" value="${+c.duree||5}"></label></div>
+ <div id="e_prev"></div>
+ <div class="row"><button type="button" class="ghost" data-a="preview">Aperçu</button><button class="main" data-a="saveCard">Enregistrer</button></div>
+ ${id?`<button class="ghost" data-a="delCard" style="color:#ff8a80">Supprimer cette carte</button>`:''}`);
+ syncEdit();
+}
+function syncEdit(){const t=$('#e_type')?.value;if(!t)return;$('#w_rep').style.display=t==='quiz'?'':'none';$('#w_duree').style.display=t==='regle'?'':'none'}
+
+/* ---------- actions ---------- */
+const A={
+ go:v=>go(v),home:()=>go('home'),resume:()=>go('play'),
+ swap:k=>{const p=S.players[+k];p.team=1-p.team;save();render()},
+ del:k=>{S.players.splice(+k,1);save();render()},
+ random:()=>{const s=shuffle(S.players);const h=Math.random()<.5?0:1;s.forEach((p,i)=>p.team=(i+h)%2);save();render();toast('Équipes tirées au sort')},
+ setn:v=>{S.opts.n=+v;save();render()},
+ settype:k=>{const t=S.opts.types;const i=t.indexOf(k);i>=0?t.splice(i,1):t.push(k);save();render()},
+ start:()=>{if(S.game&&!S.game.done&&S.game.hist.length)ask('Une partie est en cours. En lancer une nouvelle ?',newGame,'Nouvelle partie');else newGame()},
+ res:v=>result(v==='0'?0:v==='1'?1:v==='nul'?null:v),
+ rep:()=>{S.game.cur.show=true;save();render()},
+ timer:s=>{startTimer(+s);render()},
+ undo:()=>undo(),
+ quit:()=>go('home'),
+ endnow:()=>ask('Terminer la partie maintenant ?',()=>{S.game.done=true;stopTimer();save();go('play')},'Terminer'),
+ filt:v=>{ed.f=v;render()},
+ toggle:id=>{const c=S.deck.find(x=>x.id===id);c.on=!c.on;save();render()},
+ edit:id=>openEdit(id),
+ ins:k=>{const t=$('#e_text');const a=t.selectionStart??t.value.length,b=t.selectionEnd??a;const s='{'+k+'}';t.value=t.value.slice(0,a)+s+t.value.slice(b);t.focus();t.setSelectionRange(a+s.length,a+s.length)},
+ preview:()=>{const txt=$('#e_text').value;if(!S.players.length){$('#e_prev').innerHTML='<p class="hint">Ajoute des joueurs pour voir un aperçu avec de vrais prénoms.</p>';return}
+  const g={used:{}},ctx={};$('#e_prev').innerHTML=`<div class="rep" style="font-weight:600">${esc(resolve(txt,g,ctx))}</div>`},
+ saveCard:()=>{const text=$('#e_text').value.trim();if(!text){toast('Écris un texte pour la carte');return}
+  const d={type:$('#e_type').value,text,rep:$('#e_rep').value.trim(),chrono:Math.max(0,+$('#e_chrono').value||0),duree:Math.max(1,+$('#e_duree').value||5)};
+  if(editing)Object.assign(S.deck.find(x=>x.id===editing),d);else S.deck.unshift({id:'c'+Date.now().toString(36),on:true,...d});
+  save();close();render();toast('Carte enregistrée')},
+ delCard:()=>{const id=editing;ask('Supprimer cette carte ?',()=>{S.deck=S.deck.filter(x=>x.id!==id);if(id[0]==='g'&&!S.deleted.includes(id))S.deleted.push(id);save();render();toast('Carte supprimée')},'Supprimer')},
+ export:()=>{const data=JSON.stringify({version:1,cards:S.deck});
+  modal(`<h3>Copier mes cartes</h3><p class="small muted">Garde ce texte dans tes notes ou envoie-le toi. Tu pourras le recoller avec « Coller des cartes ».</p><textarea id="x" readonly>${esc(data)}</textarea><div class="row"><button data-a="close">Fermer</button><button class="main" data-a="copy">Copier</button></div>`)},
+ copy:async()=>{const t=$('#x');try{await navigator.clipboard.writeText(t.value);toast('Copié')}catch(e){t.select();toast('Sélectionné : copie-le à la main')}},
+ import:()=>modal(`<h3>Coller des cartes</h3><p class="small muted">Colle ici un texte obtenu avec « Copier mes cartes ». Il remplacera toutes les cartes actuelles.</p><textarea id="x" placeholder="Colle le texte ici"></textarea><div class="row"><button data-a="close">Annuler</button><button class="main" data-a="doImport">Importer</button></div>`),
+ doImport:()=>{try{const d=JSON.parse($('#x').value);const cards=(d.cards||d).filter(c=>c&&TYPES[c.type]&&typeof c.text==='string');if(!cards.length)throw 0;
+  S.deck=cards.map(c=>({id:String(c.id||('c'+Math.random().toString(36).slice(2))),type:c.type,text:c.text,rep:c.rep||'',chrono:+c.chrono||0,duree:+c.duree||5,on:c.on!==false}));
+  S.deleted=DEFAULT.map(c=>c.id).filter(id=>!S.deck.some(c=>c.id===id));save();close();render();toast(cards.length+' cartes importées')}catch(e){toast('Texte non reconnu')}},
+ reset:()=>ask('Remettre les 52 cartes de base ? Tes cartes perso sont gardées.',()=>{S.deleted=[];S.deck=[...DEFAULT.map(c=>({...c,on:true})),...S.deck.filter(c=>c.id[0]==='c')];save();render();toast('Cartes de base restaurées')},'Remettre'),
+ yes:()=>{const f=onYes;onYes=null;close();f&&f()},
+ close:(v,el,e)=>{if(e.target===el)close()}
+};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a;if(a!=='close'&&b.classList.contains('modal'))return;
+ if(A[a]){if(b.tagName==='BUTTON')e.preventDefault();A[a](b.dataset.v,b,e)}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.id==='addp'){const i=$('#pname');const n=i.value.trim();if(!n)return;
+  if(S.players.some(p=>p.name.toLowerCase()===n.toLowerCase())){toast('Ce prénom est déjà là');return}
+  const t=team(0).length<=team(1).length?0:1;S.players.push({name:n,team:t});save();render();$('#pname').focus()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.team){S.teams[+t.dataset.team]=t.value.trim()||('Équipe '+(+t.dataset.team+1));save()}
+ if(t.id==='e_type')syncEdit();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){ed.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='play')wake()});
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+render();
+}
+</script>
+</body>
+</html>
