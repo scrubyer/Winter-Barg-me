@@ -64,8 +64,13 @@ label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute
 .pl .nm{flex:1;text-align:left;padding:8px 10px;font-weight:600;overflow-wrap:anywhere}
 .pl .x{padding:8px 12px;color:var(--muted);font-weight:400;font-size:20px}
 .hint{font-size:14px;color:var(--muted)}
+.addto button{min-height:54px;font-size:16px}
 
 /* jeu */
+.prog{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600;text-align:center}
+.prog div{height:6px;border-radius:3px;background:var(--card2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ember);transition:width .4s}
+.sub.one{grid-template-columns:1fr}
 .score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:8px 14px}
 .score b{font-size:26px}
 .score .s0{color:var(--t0)}.score .s1{color:var(--t1);text-align:right}
@@ -310,17 +315,10 @@ function result(w){
  g.undo.push(JSON.stringify({...g,undo:[]}));if(g.undo.length>20)g.undo.shift();
  const c=g.cur;
  if(c.type==='regle'&&!c.fin)g.rules.push({text:c.text,left:c.duree||5});
- else if(w!=='skip'){if(w===0||w===1)g.score[w]++;g.hist.push({type:c.type,text:c.text,w,fin:!!c.fin,who:(w===0||w===1)&&c.who?c.who[w]:[]})}
+ else g.hist.push({type:c.type,text:c.text,fin:!!c.fin});
  if(c.type!=='regle')g.rules.forEach(r=>r.left--);
  next();save();render();
- if(w===0||w===1){celebrate(w);const b=$('.score .s'+w);b&&b.classList.add('bump')}
  if(g.done)confetti();
-}
-function celebrate(w){
- const d=document.createElement('div');d.className='pop';
- d.innerHTML=`<div class="bg${w}">+1<br><span style="font-size:24px">${esc(S.teams[w])}</span></div>`;
- document.body.append(d);setTimeout(()=>d.remove(),950);
- sound('win');
 }
 function confetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -332,7 +330,7 @@ function confetti(){
 }
 function undo(){
  const g=S.game;if(!g||!g.undo.length)return;
- stopTimer();const u=g.undo;const p=JSON.parse(u.pop());p.undo=u;S.game=p;save();go('play');toast('Dernière manche annulée');
+ stopTimer();const u=g.undo;const p=JSON.parse(u.pop());p.undo=u;S.game=p;save();go('play');toast('Retour à la carte précédente');
 }
 
 /* ---------- chrono ---------- */
@@ -393,10 +391,11 @@ function vPlayers(){
   <p class="hint">${team(i).length} joueur${team(i).length>1?'s':''}</p></div>`;
  return `<div class="bar"><button class="back" data-a="go" data-v="home">‹ Accueil</button></div>
  <h2>Joueurs et équipes</h2>
- <form id="addp" class="row"><input id="pname" placeholder="Prénoms (Léa, Max…)" maxlength="300" autocomplete="off" autocapitalize="words" enterkeyhint="done" style="flex:3"><button class="main" style="flex:1">Ajouter</button></form>
+ <form id="addp" class="col"><input id="pname" placeholder="Prénom (ou plusieurs : Léa, Max…)" maxlength="300" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+ <div class="win addto"><button type="button" class="bg0" data-a="addto" data-v="0">+ ${esc(S.teams[0])}</button><button type="button" class="bg1" data-a="addto" data-v="1">+ ${esc(S.teams[1])}</button></div></form>
  ${Math.abs(team(0).length-team(1).length)>1?`<p class="hint" style="color:#ffc79e">Les équipes sont déséquilibrées (${team(0).length} contre ${team(1).length}).</p>`:''}
  <div class="teams">${col(0)}${col(1)}</div>
- <p class="hint"><b>À la main :</b> touche un prénom pour le faire passer dans l'autre équipe. <b>Au hasard :</b> le bouton ci-dessous fait deux équipes équilibrées.</p>
+ <p class="hint"><b>À la main :</b> écris un prénom, puis touche l'équipe où tu veux le mettre. Pour le changer d'équipe ensuite, touche son prénom. <b>Au hasard :</b> le bouton ci-dessous mélange tout le monde en deux équipes équilibrées.</p>
  <div class="row"><button class="big" data-a="random" ${S.players.length<2?'disabled':''}>Équipes au hasard</button></div>
  <div class="row"><button class="big main" data-a="go" data-v="setup">Continuer vers la partie</button></div>`;
 }
@@ -426,7 +425,7 @@ function vPlay(){
  const tc=c.fin?TYPES.regle.c:t.c;
  let body,act;
  if(c.type==='regle'&&c.fin){
-  body=`<span class="ty">Fin de la règle</span><div class="tx">${fmt(c.text)}</div><p class="muted">Quelle équipe a fait le moins de fautes ?</p>`;
+  body=`<span class="ty">Fin de la règle</span><div class="tx">${fmt(c.text)}</div><p class="muted">La règle est terminée.</p>`;
  }else{
   let clock='';
   if(c.chrono){
@@ -446,39 +445,21 @@ function vPlay(){
   ${clock}`;
  }
  if(c.type==='regle'&&!c.fin)act=`<button class="big main" data-a="res" data-v="ok">C'est parti, la règle commence</button>`;
- else act=`<div class="win"><button class="bg0" data-a="res" data-v="0">${esc(S.teams[0])} gagne</button><button class="bg1" data-a="res" data-v="1">${esc(S.teams[1])} gagne</button></div>`;
- const [a,b]=g.score,share=a+b?a/(a+b)*100:50;
+ else act=`<button class="big main" data-a="res" data-v="next">${g.queue.length||g.rules.length?'Carte suivante ›':'Fin de la partie ›'}</button>`;
+ const share=g.total?Math.min(100,g.n/g.total*100):0;
  const key=g.n+'|'+c.text;const anim=key!==shown;shown=key;
- return `<div class="bar"><button class="back" data-a="quit">‹ Menu</button><span class="grow"></span><button class="topi" data-a="settings" aria-label="Réglages">☾ Aa</button><button class="back" data-a="undo" ${g.undo.length?'':'disabled'}>Annuler ↺</button></div>
- <div class="score"><b class="s0">${a}</b><div class="mid">${esc(S.teams[0])} · ${esc(S.teams[1])}<br>Manche ${g.n}/${g.total}</div><b class="s1">${b}</b><div class="tug" aria-hidden="true"><i style="width:${share}%"></i><b style="left:${share}%"></b></div></div>
+ return `<div class="bar"><button class="back" data-a="quit">‹ Menu</button><span class="grow"></span><button class="topi" data-a="settings" aria-label="Réglages">☾ Aa</button><button class="back" data-a="undo" ${g.undo.length?'':'disabled'}>↺ Retour</button></div>
+ <div class="prog"><span>Carte ${g.n} sur ${g.total}</span><div aria-hidden="true"><i style="width:${share}%"></i></div></div>
  ${g.rules.length?`<div class="rules">${g.rules.map((r,i)=>`<button data-a="rule" data-v="${i}">⏳ ${Math.max(r.left,0)} · ${esc(plain(r.text).slice(0,38))}${plain(r.text).length>38?'…':''}</button>`).join('')}</div>`:''}
  <div class="game"><div class="cardx${anim?' in':''}" style="--tc:${tc}">${body}</div>${act}
- ${c.type==='regle'&&!c.fin?'':`<div class="sub"><button data-a="res" data-v="nul">Égalité</button><button data-a="res" data-v="skip">Passer</button><button data-a="endnow">Finir</button></div>`}</div>`;
+ ${c.type==='regle'&&!c.fin?'':`<div class="sub one"><button data-a="endnow">Terminer la partie</button></div>`}</div>`;
 }
 
 function vEnd(){
- const g=S.game,[a,b]=g.score;
- const w=a===b?-1:(a>b?0:1);
- return `<div class="hero">${FIRE}
- ${w<0?`<h1>Égalité !</h1><p class="muted">Personne ne lâche rien. Une manche de départage ?</p>`:`<p class="trophy t${w}">Victoire de</p><h1 class="t${w}">${esc(S.teams[w])}</h1>`}
- <div class="score" style="width:100%;margin-top:8px"><b class="s0">${a}</b><div class="mid">${esc(S.teams[0])} · ${esc(S.teams[1])}</div><b class="s1">${b}</b></div></div>
- <div class="col"><button class="big main" data-a="go" data-v="setup">Rejouer</button>${g.undo.length?`<button class="big" data-a="undo">Annuler la dernière manche</button>`:''}<button class="big" data-a="home">Accueil</button></div>
- ${heroes(g)}${stats(g)}
- <h3>Le récap</h3><div class="hist">${g.hist.map(h=>`<div><span style="background:${h.w===0?'var(--t0)':h.w===1?'var(--t1)':'var(--line)'}"></span><span>${h.fin?'Fin de règle : ':''}${fmt(h.text)}</span></div>`).join('')||'<p class="muted">Aucune manche jouée.</p>'}</div>`;
-}
-// Les joueurs nommés sur les cartes gagnées par leur équipe
-function heroes(g){
- const n={};g.hist.forEach(h=>(h.who||[]).forEach(p=>n[p]=(n[p]||0)+1));
- const top=Object.entries(n).sort((x,y)=>y[1]-x[1]).slice(0,3);
- if(!top.length)return '';
- const tOf=p=>S.players.find(x=>x.name===p)?.team;
- return `<h3>Les héros de la soirée</h3><div class="heroes">${top.map(([p,k],i)=>`<div><span>${['🥇','🥈','🥉'][i]}</span><span class="${tOf(p)===0?'t0':tOf(p)===1?'t1':''}">${esc(p)}</span><span class="small muted">${k} victoire${k>1?'s':''}</span></div>`).join('')}</div>`;
-}
-// Victoires par type de mini-jeu
-function stats(g){
- const r={};g.hist.forEach(h=>{if(h.w!==0&&h.w!==1)return;const k=h.fin?'regle':h.type;r[k]=r[k]||[0,0];r[k][h.w]++});
- const e=Object.entries(r);if(!e.length)return '';
- return `<h3>Par type de jeu</h3><div class="stats">${e.map(([k,[x,y]])=>`<div style="--tc:${TYPES[k]?.c||'#888'}"><b>${TYPES[k]?.l||k}</b><span class="t0">${x}</span> – <span class="t1">${y}</span></div>`).join('')}</div>`;
+ const g=S.game;
+ return `<div class="hero">${FIRE}<h1>Partie terminée !</h1><p class="muted">${g.hist.length} carte${g.hist.length>1?'s':''} jouée${g.hist.length>1?'s':''}. À vous de désigner les vainqueurs autour du feu.</p></div>
+ <div class="col"><button class="big main" data-a="go" data-v="setup">Rejouer</button>${g.undo.length?`<button class="big" data-a="undo">Revenir à la dernière carte</button>`:''}<button class="big" data-a="home">Accueil</button></div>
+ <h3>Le récap</h3><div class="hist">${g.hist.map(h=>`<div><span style="background:${TYPES[h.fin?'regle':h.type]?.c||'var(--line)'}"></span><span>${h.fin?'Fin de règle : ':''}${fmt(h.text.split('\n\n')[0])}</span></div>`).join('')||'<p class="muted">Aucune carte jouée.</p>'}</div>`;
 }
 
 function vEditor(){
@@ -540,6 +521,7 @@ function syncEdit(){const t=$('#e_type')?.value;if(!t)return;$('#w_rep').style.d
 /* ---------- actions ---------- */
 const A={
  go:v=>go(v),home:()=>go('home'),resume:()=>go('play'),
+ addto:v=>addPlayers(+v),
  swap:k=>{const p=S.players[+k];p.team=1-p.team;save();render()},
  del:k=>{S.players.splice(+k,1);save();render()},
  random:()=>{const s=shuffle(S.players);const h=Math.random()<.5?0:1;s.forEach((p,i)=>p.team=(i+h)%2);save();render();toast('Équipes tirées au sort')},
@@ -587,15 +569,19 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();
- if(e.target.id==='addp'){const i=$('#pname');
+ if(e.target.id==='addp')addPlayers(lastTeam);
+});
+let lastTeam=null;
+// Ajoute le ou les prénoms tapés dans l'équipe choisie (t = 0 ou 1)
+function addPlayers(t){{const i=$('#pname');
   // On accepte plusieurs prénoms d'un coup, séparés par des virgules
   const names=i.value.split(/[,;\n]+/).map(x=>x.trim().slice(0,24)).filter(Boolean);if(!names.length)return;
   let added=0,dup=[];
   names.forEach(n=>{if(S.players.some(p=>p.name.toLowerCase()===n.toLowerCase())){dup.push(n);return}
-   const t=team(0).length<=team(1).length?0:1;S.players.push({name:n,team:t});added++});
+   const k=t===0||t===1?t:(team(0).length<=team(1).length?0:1);lastTeam=k;S.players.push({name:n,team:k});added++});
   save();render();$('#pname').focus();
-  if(dup.length)toast((dup.length>1?'Déjà là : ':'Déjà là : ')+dup.join(', '));else if(added>1)toast(added+' joueurs ajoutés')}
-});
+  if(dup.length)toast((dup.length>1?'Déjà là : ':'Déjà là : ')+dup.join(', '));else if(added)toast((added>1?added+' joueurs ajoutés':'Ajouté')+' chez '+S.teams[lastTeam])}
+}
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.dataset.team){S.teams[+t.dataset.team]=t.value.trim()||('Équipe '+(+t.dataset.team+1));save()}
