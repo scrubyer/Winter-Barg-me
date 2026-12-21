@@ -78,6 +78,11 @@ label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute
 .cardx .tx{font-size:clamp(23px,6.2vw,32px);line-height:1.25;font-weight:700;flex:1;display:flex;align-items:center;white-space:pre-line}
 .cardx .tx em{font-style:normal}
 .rep{background:#0004;border-radius:14px;padding:12px 14px;font-weight:700}
+button.rep{width:100%;display:flex;flex-direction:column;gap:4px;font-size:21px;border:2px solid var(--tc)}
+button.rep small{font-size:13px;font-weight:600;color:var(--muted)}
+button.rep.verdict{font-size:26px;min-height:90px;justify-content:center}
+.how{margin:0;font-size:16px;line-height:1.4;color:var(--muted);white-space:pre-line}
+.ring .timer.up{font-size:26px}
 .timer{font-size:56px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1}
 .timer.end{color:#ff5d5d}
 .win{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -178,12 +183,12 @@ html.big .win button{font-size:21px;min-height:88px}
 {
 const KEY='winterBargeme.v1';
 const TYPES={
- duel:{l:'Duel',c:'#ff6b5e',d:'Un joueur de chaque équipe s\'affronte'},
+ duel:{l:'Duel',c:'#ff6b5e',d:'Chaque équipe envoie son champion'},
  equipe:{l:'Équipe contre équipe',c:'#ffb547',d:'Les deux équipes au complet'},
- quiz:{l:'Quiz',c:'#a99bff',d:'La première équipe qui trouve gagne'},
- vote:{l:'Vote',c:'#ff85c8',d:'Tout le monde pointe quelqu\'un'},
- defi:{l:'Défi',c:'#ffe066',d:'Un joueur porte son équipe'},
- regle:{l:'Règle',c:'#b4ec6c',d:'Dure plusieurs manches'}
+ quiz:{l:'Quiz',c:'#a99bff',d:'Devinez la réponse d\'un joueur adverse'},
+ vote:{l:'Vote',c:'#ff85c8',d:'Tout le monde pointe quelqu\'un, l\'appli dit si c\'est gagné'},
+ defi:{l:'Défi',c:'#ffe066',d:'Un joueur porte son équipe',hide:1},
+ regle:{l:'Règle',c:'#b4ec6c',d:'Dure plusieurs manches',hide:1}
 };
 const VARS=[
  ['joueur','un joueur au hasard'],
@@ -193,67 +198,11 @@ const VARS=[
  ['autreEquipe','l\'autre équipe'],
  ['lettre','une lettre au hasard']
 ];
-const D=[
- // duels
- ['duel','{joueur} contre {adversaire} : concours de regard. Le premier qui cligne des yeux ou qui rigole perd.'],
- ['duel','{joueur} contre {adversaire} : pierre-feuille-ciseaux, en deux manches gagnantes.'],
- ['duel','{joueur} contre {adversaire} : citez chacun votre tour une marque de voiture. Le premier qui sèche ou qui répète perd.'],
- ['duel','{joueur} contre {adversaire} : debout sur un pied, les yeux fermés. Le dernier qui tient gagne. (Loin du feu !)'],
- ['duel','{joueur} contre {adversaire} : bras de fer de pouces, en deux manches gagnantes.'],
- ['duel','{joueur} contre {adversaire} : chacun imite un animal. Le meneur désigne l\'imitation la plus réussie.'],
- ['duel','{joueur} contre {adversaire} : citez chacun votre tour un pays qui commence par la lettre {lettre}. Le premier qui sèche perd.'],
- ['duel','{joueur} contre {adversaire} : 30 secondes chacun pour faire rire l\'autre, sans le toucher. Celui qui craque perd.',0,30],
- ['duel','{joueur} contre {adversaire} : chantez chacun votre tour un morceau de chanson qui contient le mot « feu ». Le premier qui sèche perd.'],
- ['duel','{joueur} contre {adversaire} : récitez l\'alphabet à l\'envers. Le meneur chronomètre, le plus rapide gagne.'],
- // équipes
- ['equipe','45 secondes par équipe pour citer un maximum de films avec un animal dans le titre. L\'équipe qui en cite le plus gagne.',0,45],
- ['equipe','En silence total, chaque équipe se range par date d\'anniversaire. La première rangée sans erreur gagne.'],
- ['equipe','Téléphone sans fil : le meneur chuchote une phrase au premier joueur de chaque équipe, qui la fait passer de bouche à oreille. L\'équipe qui arrive à la phrase la plus fidèle gagne.'],
- ['equipe','Deux minutes pour inventer un cri de guerre d\'équipe. Le meneur désigne le plus convaincant.',0,120],
- ['equipe','Course aux objets, en marchant : rapportez au meneur une chaussure, une pomme de pin, un objet rouge, une chaussette et un bout de bois. La première équipe complète gagne.'],
- ['equipe','Chaque équipe doit trouver 10 choses qu\'on emporte en camping, en 60 secondes. La première à 10 gagne.',0,60],
- ['equipe','Les yeux fermés, chaque équipe compte jusqu\'à 15, un nombre par personne, sans ordre fixé. Si deux joueurs parlent en même temps, on repart de 1. La première équipe à 15 gagne.'],
- ['equipe','Histoire en chaîne : une phrase par joueur, en commençant par « Cette nuit-là, autour du feu… ». Le meneur désigne l\'histoire la plus folle.'],
- ['equipe','Chaque équipe a 45 secondes pour citer un maximum de mots qui commencent par {lettre}. Le meneur compte.',0,45],
- ['equipe','Mime d\'équipe : chaque équipe mime un film choisi par l\'autre, tous ensemble. La plus rapide à faire deviner gagne.',0,60],
- ['equipe','Statues : tout le monde se fige. Le meneur raconte n\'importe quoi pour faire bouger les joueurs. La dernière équipe avec un joueur immobile gagne.'],
- // quiz
- ['quiz','Quel est le plus long fleuve de France ?','La Loire'],
- ['quiz','Combien de cœurs a une pieuvre ?','Trois'],
- ['quiz','En quelle année l\'homme a-t-il marché sur la Lune pour la première fois ?','1969'],
- ['quiz','Quel est le seul mammifère capable de vraiment voler ?','La chauve-souris'],
- ['quiz','Quelle est la capitale de l\'Australie ?','Canberra'],
- ['quiz','Combien de temps met la lumière du Soleil pour arriver jusqu\'à nous ?','Environ 8 minutes'],
- ['quiz','Quel élément chimique a pour symbole Fe ?','Le fer'],
- ['quiz','Combien d\'os compte le corps d\'un adulte ?','206'],
- ['quiz','Quelle planète est la plus proche du Soleil ?','Mercure'],
- ['quiz','Combien y a-t-il de départements en France métropolitaine ?','96'],
- ['quiz','Quel animal dort debout et peut dormir les yeux ouverts : le cheval ou la vache ?','Le cheval'],
- // votes
- ['vote','Au signal, tout le monde pointe du doigt : qui se perdrait le premier en forêt ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
- ['vote','Au signal, tout le monde pointe du doigt : qui raconte les pires blagues ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
- ['vote','Au signal, tout le monde pointe du doigt : qui survivrait le plus longtemps seul sur une île ? L\'équipe qui reçoit le plus de doigts gagne la manche.'],
- ['vote','Au signal, tout le monde pointe du doigt : qui s\'endormira le premier ce soir ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
- ['vote','Au signal, tout le monde pointe du doigt : qui a le plus de chances de devenir célèbre ? L\'équipe qui reçoit le plus de doigts gagne la manche.'],
- ['vote','Au signal, tout le monde pointe du doigt : qui mangerait le dernier chamallow sans demander ? L\'équipe qui reçoit le plus de doigts perd la manche.'],
- // défis
- ['defi','{joueur} récite les mois de l\'année à l\'envers en moins de 15 secondes. Réussi : {equipe} gagne. Raté : {autreEquipe} gagne.',0,15],
- ['defi','{joueur} garde son sérieux 30 secondes pendant que {autreEquipe} essaie de le faire rire, sans le toucher. Tenu : {equipe} gagne.',0,30],
- ['defi','{joueur} cite 5 prénoms qui commencent par {lettre} en 10 secondes. Réussi : {equipe} gagne.',0,10],
- ['defi','{joueur} fait le tour du cercle avec un objet en équilibre sur la tête, choisi par {autreEquipe}. S\'il tombe, {autreEquipe} gagne.'],
- ['defi','{joueur} mime un film choisi par {autreEquipe} pour son équipe. Trouvé en 45 secondes : {equipe} gagne.',0,45],
- ['defi','{joueur} donne, les yeux fermés, le prénom de tous les joueurs de {autreEquipe} en 5 secondes. Réussi : {equipe} gagne.',0,5],
- ['defi','{joueur} et {coequipier} doivent dire le même mot en même temps, au bout de 3 essais maximum. Réussi : {equipe} gagne.'],
- ['defi','{joueur} parle pendant 30 secondes sur un sujet choisi par {autreEquipe}, sans hésiter ni dire « euh ». Réussi : {equipe} gagne.',0,30],
- // règles
- ['regle','Interdit de dire « oui » ou « non ». Le meneur compte les fautes de chaque équipe.',0,0,5],
- ['regle','Interdit d\'appeler quelqu\'un par son prénom. Le meneur compte les fautes de chaque équipe.',0,0,5],
- ['regle','Quand {joueur} lève la main, tout le monde doit l\'imiter. Le dernier à lever la main donne une faute à son équipe.',0,0,6],
- ['regle','Tout le monde parle avec un accent choisi par {joueur}. Chaque oubli compte comme une faute.',0,0,4],
- ['regle','Interdit de montrer quelqu\'un du doigt. Le meneur compte les fautes de chaque équipe.',0,0,5],
- ['regle','Chaque phrase doit commencer par « Chef, ». Le meneur compte les fautes de chaque équipe.',0,0,4]
-];
-const DEFAULT=D.map((c,i)=>({id:'g'+String(i+1).padStart(2,'0'),type:c[0],text:c[1],rep:c[2]||'',chrono:c[3]||0,duree:c[4]||0}));
+const D=[{"type": "duel", "text": "Concours de regard : le premier qui cligne des yeux perd.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Pierre-feuille-ciseaux, en deux manches gagnantes.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Thème : {theme}.\nChacun son tour, citez-en un. Le premier qui sèche ou qui répète perd.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Debout sur un pied, les yeux fermés. Le dernier qui tient gagne.\n(Loin du feu !)\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Bras de fer de pouces, en deux manches gagnantes.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Chacun son tour, citez un pays qui commence par la lettre {lettre}. Le premier qui sèche perd.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Bras de fer !\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Le jeu du 007, en une seule manche.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Sol, tête, genoux, cul !\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Le chrono dans la tête : les deux champions ferment les yeux, en silence. Lancez le chrono : chacun lève la main quand il pense que 60 secondes sont passées. Le plus proche de 60 gagne.\n\nChaque équipe envoie son champion.", "chrono": -1}, {"type": "duel", "text": "Le 21 : chacun son tour, dites 1, 2 ou 3 nombres à la suite en partant de 1. Celui qui doit dire « 21 » perd.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "duel", "text": "Les mois de l'année à l'envers, chacun son tour, avec le chrono. Le plus rapide gagne.\n\nChaque équipe envoie son champion.", "chrono": -1}, {"type": "duel", "text": "Le tour du feu : chaque champion pose un objet en équilibre sur sa tête et se place à l'opposé de l'autre. Tournez dans le même sens. Celui qui fait tomber son objet ou qui se fait rattraper perd.\n\nChaque équipe envoie son champion.", "chrono": 0}, {"type": "equipe", "text": "Les enchères ! Thème :\n{enchere}\n\nChaque équipe enchérit à tour de rôle sur le nombre de réponses qu'elle peut donner. La plus haute enchère doit tenir son pari : réussi, elle gagne. Raté, l'autre équipe gagne."}, {"type": "equipe", "text": "Les enchères ! Thème :\n{enchere}\n\nChaque équipe enchérit à tour de rôle sur le nombre de réponses qu'elle peut donner. La plus haute enchère doit tenir son pari : réussi, elle gagne. Raté, l'autre équipe gagne."}, {"type": "equipe", "text": "Accordez vos violons !\n« {phrase} »\n\nChaque équipe envoie 3 joueurs qui complètent la phrase en même temps, avec un seul mot. Au moins 2 mots identiques : réussi. Chaque équipe joue à son tour : si une seule réussit, elle gagne. Sinon, touchez « Égalité »."}, {"type": "equipe", "text": "Accordez vos violons !\n« {phrase} »\n\nChaque équipe envoie 3 joueurs qui complètent la phrase en même temps, avec un seul mot. Au moins 2 mots identiques : réussi. Chaque équipe joue à son tour : si une seule réussit, elle gagne. Sinon, touchez « Égalité »."}, {"type": "equipe", "text": "Le mot de passe !\n\nChaque équipe choisit un joueur qui regarde le mot secret, sans que les autres le voient. Chacun son tour, ils donnent un seul mot d'indice à leur équipe. La première équipe qui trouve gagne.", "rep": "{mot}", "voir": "Voir le mot secret"}, {"type": "equipe", "text": "Le mot de passe !\n\nChaque équipe choisit un joueur qui regarde le mot secret, sans que les autres le voient. Chacun son tour, ils donnent un seul mot d'indice à leur équipe. La première équipe qui trouve gagne.", "rep": "{mot}", "voir": "Voir le mot secret"}, {"type": "equipe", "text": "Qui suis-je ?\n{equipe} cherche le personnage n°1, {autreEquipe} le n°2.\n\nSeule l'équipe qui ne cherche pas regarde le nom, et répond par oui ou non. Chaque joueur qui cherche a droit à 2 questions, puis 1 proposition. L'équipe qui trouve avec le moins de joueurs gagne.", "rep": "{cible} | {cible}", "voir": "Voir le personnage"}, {"type": "equipe", "text": "Qui suis-je ?\n{equipe} cherche le personnage n°1, {autreEquipe} le n°2.\n\nSeule l'équipe qui ne cherche pas regarde le nom, et répond par oui ou non. Chaque joueur qui cherche a droit à 2 questions, puis 1 proposition. L'équipe qui trouve avec le moins de joueurs gagne.", "rep": "{cible} | {cible}", "voir": "Voir le personnage"}, {"type": "equipe", "text": "Plus ou moins ?\n{pom}\n\n{equipe} annonce un nombre, {autreEquipe} dit « plus » ou « moins ». Si {autreEquipe} a raison, elle gagne. Sinon, ou si le nombre est exact, {equipe} gagne.", "rep": "{pom.r}", "voir": "Voir la réponse"}, {"type": "equipe", "text": "Plus ou moins ?\n{pom}\n\n{equipe} annonce un nombre, {autreEquipe} dit « plus » ou « moins ». Si {autreEquipe} a raison, elle gagne. Sinon, ou si le nombre est exact, {equipe} gagne.", "rep": "{pom.r}", "voir": "Voir la réponse"}, {"type": "equipe", "text": "Plus ou moins ?\n{pom}\n\n{equipe} annonce un nombre, {autreEquipe} dit « plus » ou « moins ». Si {autreEquipe} a raison, elle gagne. Sinon, ou si le nombre est exact, {equipe} gagne.", "rep": "{pom.r}", "voir": "Voir la réponse"}, {"type": "equipe", "text": "Le point commun !\nÉnigme n°1 pour {equipe} : {enigme}\nÉnigme n°2 pour {autreEquipe} : {enigme}\n\nChaque joueur fait une proposition à tour de rôle. L'équipe qui trouve le lien en moins de propositions gagne.", "rep": "{enigme.r} | {enigme.r}", "voir": "Voir la réponse"}, {"type": "equipe", "text": "Le point commun !\nÉnigme n°1 pour {equipe} : {enigme}\nÉnigme n°2 pour {autreEquipe} : {enigme}\n\nChaque joueur fait une proposition à tour de rôle. L'équipe qui trouve le lien en moins de propositions gagne.", "rep": "{enigme.r} | {enigme.r}", "voir": "Voir la réponse"}, {"type": "equipe", "text": "Pif Paf Pouf, avec élimination !\n\nLa dernière équipe qui a encore un joueur en jeu gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le plat préféré de {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nÀ quelle heure {joueur} s'est-il couché le plus tard cette année ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle appli {joueur} ouvre-t-il en premier le matin ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nCombien de paires de chaussures possède {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le premier concert de {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la pire honte de {joueur} en soirée ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui, dans ce groupe, {joueur} appellerait-il en premier pour l'aider à cacher un corps ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le surnom le plus gênant qu'on a donné à {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nCombien de fois {joueur} s'est-il fait larguer ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la pire technique de drague que {joueur} ait déjà tentée ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui, dans ce groupe, {joueur} trouve-t-il le plus séduisant ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle boisson {joueur} commande-t-il en premier au bar ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nCombien de verres faut-il à {joueur} pour se mettre à danser ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle chanson fait monter {joueur} sur la table ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le pire lendemain de soirée de {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSi {joueur} gagnait au loto demain, quelle serait sa première dépense ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSi {joueur} était coincé sur une île déserte avec une seule personne du groupe, qui choisirait-il ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSi {joueur} pouvait changer de vie avec quelqu'un du groupe pendant une journée, ce serait qui ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la plus grosse honte de {joueur} en plein rendez-vous amoureux ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui, dans ce groupe, {joueur} connaît-il depuis le plus longtemps ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nAvec qui du groupe {joueur} s'est-il le plus engueulé ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui, dans ce groupe, {joueur} trouve-t-il le plus pénible en soirée ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSelon {joueur}, qui du groupe finira par se marier en premier ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nÀ qui {joueur} confierait-il son téléphone déverrouillé pendant une heure ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le record de {joueur} : à quelle heure est-il rentré le plus tard ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la pire bêtise de {joueur} sous l'effet de l'alcool ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nCombien de fois {joueur} s'est-il endormi en pleine soirée ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le plat que {joueur} se prépare en rentrant de soirée ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSi {joueur} pouvait effacer un souvenir avec le groupe, ce serait lequel ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel mensonge {joueur} a-t-il déjà raconté à quelqu'un du groupe ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le défaut que {joueur} n'avouera jamais ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la chose la plus bizarre que {joueur} fait quand il est seul chez lui ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle partie du corps {joueur} regarde-t-il en premier chez quelqu'un ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le pire râteau de {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nCombien d'ex {joueur} a-t-il encore en contact ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui, dans ce groupe, {joueur} a-t-il le plus de mal à supporter quand il a bu ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui du groupe {joueur} imite-t-il le mieux ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSelon {joueur}, qui du groupe est le plus radin ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQui, dans ce groupe, a déjà vu {joueur} pleurer ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la soirée du groupe dont {joueur} est le plus fier ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la chose la plus bizarre que {joueur} ait ramenée d'une soirée ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nDans quel endroit improbable {joueur} s'est-il déjà endormi ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le pas de danse signature de {joueur} ? (Il doit le montrer !)\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSi {joueur} devait partager sa chambre un an avec quelqu'un du groupe, qui choisirait-il ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nSi {joueur} était un animal, lequel serait-il ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est la plus grosse peur de {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuelle est l'habitude la plus honteuse de {joueur} ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "quiz", "text": "Question pour {joueur} :\nQuel est le premier truc qui fait craquer {joueur} chez quelqu'un ?\n\n{joueur} écrit sa vraie réponse en secret. {autreEquipe} écrit sur son ardoise ce qu'elle pense. Bonne réponse : {autreEquipe} gagne. Sinon : {equipe} gagne."}, {"type": "vote", "text": "Qui se perdrait le premier en forêt ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui raconte les pires blagues ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui survivrait le plus longtemps seul sur une île ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui s'endormira le premier ce soir ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a le plus de chances de devenir célèbre ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui mangerait la dernière frite sans demander ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a le plus de chances de finir en garde à vue un jour ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le pire colocataire ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui raconte toujours la même histoire en soirée ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui ment le mieux ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a le pire goût en musique ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le premier mort dans un film d'horreur ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui oublie toujours son portefeuille au moment de payer ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a le plus de chances d'appeler son ex en soirée ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le meilleur président de la République ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui est le plus de mauvaise foi au jeu ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui met le plus de temps à se préparer ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui garderait le mieux un secret ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui se ferait virer en premier d'une émission de téléréalité ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait capable de partir vivre à l'autre bout du monde du jour au lendemain ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le plus mauvais pour survivre à une apocalypse zombie ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui pourrait manger n'importe quoi pour un pari ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a déjà dit « je ne bois pas ce soir » et a fini dernier debout ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui se vante le plus de choses qu'il n'a jamais faites ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le pire guide de randonnée ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le meilleur témoin de mariage ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a les pires excuses quand il est en retard ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a le plus de chances de se marier avec quelqu'un rencontré en vacances ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui pleure devant les dessins animés ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui ferait le meilleur méchant de film ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui négocierait le mieux avec un policier ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui a le plus de chances de devenir millionnaire ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui ferait le pire baby-sitter ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}, {"type": "vote", "text": "Qui serait le premier à craquer dans un concours de jeûne ?\n\nAu signal, tout le monde pointe du doigt quelqu'un. Puis voyez le verdict.", "voir": "Voir le verdict"}];
+const LISTS={"theme": ["les marques de voiture", "les pays", "les capitales", "les fromages", "les chanteurs français", "les films Disney", "les footballeurs", "les marques de bière", "les animaux", "les séries télé"], "enchere": ["les joueurs de l'équipe de France championne du monde 2018", "les pays d'Amérique du Sud", "les films Disney", "les bières", "les capitales", "les Pokémon de la première génération", "les surnoms donnés dans la bande", "les ex des uns et des autres", "les bars où la bande a fini une soirée", "les prénoms des personnes présentes à Bargème", "les phrases cultes de la bande", "les villes où habitent les membres de la bande", "les métiers des membres de la bande", "les blessures et accidents en soirée", "les festivals ou concerts faits ensemble", "les anniversaires des membres de la bande (jour et mois)", "les sports pratiqués par les membres de la bande", "les prénoms des frères et sœurs de chacun", "les boîtes de nuit où la bande est allée"], "phrase": ["Autour d'un feu, il ne faut jamais oublier les…", "En vacances, je ne pars jamais sans mon…", "Le lendemain d'une grosse soirée, j'ai envie de…", "Le meilleur moment de l'été, c'est quand…", "Quand il fait froid, rien ne vaut un bon…", "Avec un million d'euros, je m'achète…", "Le meilleur apéro, c'est avec des…", "Si j'étais un animal, je serais un…", "Le pire boulot du monde, c'est…", "Pour mon prochain voyage, je pars en…"], "mot": ["guimauve", "bûche", "sardine", "tente", "boussole", "apéro", "saucisson", "lampe frontale", "moustique", "karaoké", "gueule de bois", "hamac", "étoile filante", "accordéon", "raclette", "sac de couchage", "loup-garou", "cornichon", "feu d'artifice", "bouée"], "celebrite": ["Zinedine Zidane", "Kylian Mbappé", "Céline Dion", "Louis de Funès", "Omar Sy", "Napoléon", "Jul", "Beyoncé", "Barack Obama", "Teddy Riner"], "pom": ["Combien de pays sont membres de l'ONU ? => 193", "Combien d'os compte le corps d'un adulte ? => 206", "Combien y a-t-il de départements en France ? => 101", "Combien de touches a un piano ? => 88", "En quelle année est sorti le premier iPhone ? => 2007", "Quelle est la hauteur de la tour Eiffel, en mètres ? => Environ 330 m", "Combien de mètres fait un marathon ? => 42 195 m", "Quelle est la hauteur du mont Blanc, en mètres ? => Environ 4 805 m", "Combien de litres de sang dans le corps humain ? => Environ 5 litres", "Combien de kilomètres entre Paris et Marseille par la route ? => Environ 775 km", "Combien d'habitants en France, au million près ? => 69 millions (au 1er janvier 2026)", "Combien de cartes dans un jeu de tarot ? => 78", "Combien de mois dure la grossesse d'une éléphante ? => Environ 22 mois", "En quelle année a eu lieu la première Coupe du monde de football ? => 1930", "Combien de pays le Danube traverse-t-il ? => 10", "Combien de jours a duré le premier confinement en France ? => 55 jours", "Combien de places compte le Stade de France ? => Environ 80 000", "Combien pèse la tour Eiffel, en tonnes ? => Environ 10 100 tonnes", "Quel est le record de vitesse du TGV, en km/h ? => 574,8 km/h", "Quel est le diamètre de la Terre, en kilomètres ? => Environ 12 742 km", "En quelle année a ouvert Disneyland Paris ? => 1992", "Combien de communes y a-t-il en France ? => Environ 35 000"], "enigme": ["lune, gruyère, golf => Les trous", "zèbre, piano, passage piéton => Le noir et blanc", "Batman, Dracula, grotte => La chauve-souris", "Newton, Adam, Blanche-Neige => La pomme", "requin, scie, peigne => Les dents", "table, chaise, bas de page => Le pied", "Titanic, whisky, pingouin => La glace", "Lyon, tire-bouchon, pêche => Le bouchon"]};
+const DEFAULT=D.map((c,i)=>({id:'g'+String(i+1).padStart(3,'0'),type:c.type,text:c.text,rep:c.rep||'',chrono:c.chrono||0,duree:0,voir:c.voir||''}));
+const DECKV=2; // version du paquet de base : quand elle change, les anciennes cartes de base sont remplacées (les cartes perso restent)
+const SHOWN=Object.keys(TYPES).filter(k=>!TYPES[k].hide);
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -267,9 +216,10 @@ function load(){
  d.players=Array.isArray(d.players)?d.players:[];
  d.deck=Array.isArray(d.deck)?d.deck:[];
  d.deleted=Array.isArray(d.deleted)?d.deleted:[];
+ if((d.deckv||1)<DECKV){d.deck=d.deck.filter(c=>String(c.id)[0]==='c');d.deleted=[];d.opts=d.opts||{n:25};d.opts.types=[...SHOWN];d.game=null;d.deckv=DECKV}
  const ids=new Set(d.deck.map(c=>c.id));
  DEFAULT.forEach(c=>{if(!ids.has(c.id)&&!d.deleted.includes(c.id))d.deck.push({...c,on:true})});
- d.opts=d.opts||{n:25,types:Object.keys(TYPES)};
+ d.opts=d.opts||{n:25,types:[...SHOWN]};
  d.opts.set={night:false,big:false,sound:true,...(d.opts.set||{})};
  d.game=d.game||null;
  return d;
@@ -286,7 +236,26 @@ function pick(list,g,not){
  const u=p=>g.used[p]||0;const m=Math.min(...l.map(u));
  const p=rnd(l.filter(x=>u(x)===m));g.used[p]=u(p)+1;return p;
 }
+// Listes : {theme}, {mot}… tire un élément pas encore sorti dans la partie ; « question => réponse » : {pom} donne la question, {pom.r} la réponse.
+function fromList(k,g,ctx){
+ const all=k==='cible'?[...LISTS.celebrite,...S.players.map(p=>p.name)]:LISTS[k];
+ g.lists=g.lists||{};let used=g.lists[k]||[];
+ const taken=(ctx.picked&&ctx.picked[k])||[];
+ let free=all.filter(x=>!used.includes(x)&&!taken.includes(x));
+ if(!free.length){used=[];free=all.filter(x=>!taken.includes(x));if(!free.length)free=all}
+ const x=rnd(free);used.push(x);g.lists[k]=used;return x;
+}
+function lists(text,g,ctx){
+ ctx.picked=ctx.picked||{};ctx.rc=ctx.rc||{};
+ return text.replace(/\{(\w+)(\.r)?\}/g,(m,k,r)=>{
+  if(k!=='cible'&&!LISTS[k])return m;
+  const p=ctx.picked[k]=ctx.picked[k]||[];
+  if(r){const i=ctx.rc[k]=(ctx.rc[k]||0)+1;const x=p[i-1];return x?(x.split(' => ')[1]||x):'?'}
+  const x=fromList(k,g,ctx);p.push(x);return x.split(' => ')[0];
+ });
+}
 function resolve(text,g,ctx){
+ text=lists(text,g,ctx);
  const need=k=>text.includes('{'+k+'}');
  if(!ctx.ready){
   let jt=Math.random()<.5?0:1;if(!team(jt).length)jt=1-jt;
@@ -310,8 +279,13 @@ function involved(ctx){const w=[[],[]];if(ctx.joueur&&ctx.jt!=null)w[ctx.jt].pus
 
 /* ---------- partie ---------- */
 function newGame(){
- const pool=shuffle(S.deck.filter(c=>c.on&&S.opts.types.includes(c.type)));
- const q=(S.opts.n?pool.slice(0,S.opts.n):pool).map(c=>c.id);
+ // Tirage équilibré : chaque type de jeu a la même chance de sortir, et jamais deux fois de suite le même type si on peut l'éviter.
+ const pools=SHOWN.filter(k=>S.opts.types.includes(k)).map(k=>shuffle(S.deck.filter(c=>c.on&&c.type===k))).filter(p=>p.length);
+ const max=S.opts.n||Infinity,q=[];let last=null;
+ while(q.length<max&&pools.some(p=>p.length)){
+  const ok=pools.filter(p=>p.length);const nb=ok.filter(p=>p!==last);
+  last=rnd(nb.length?nb:ok);q.push(last.shift().id);
+ }
  S.game={queue:q,total:q.length,n:0,score:[0,0],hist:[],rules:[],used:{},undo:[],cur:null,done:false};
  next();save();go('play');
 }
@@ -327,7 +301,9 @@ function next(){
  if(!c)return next();
  g.n++;const ctx={};
  const text=resolve(c.text,g,ctx),rep=c.rep?resolve(c.rep,g,ctx):'';
- g.cur={type:c.type,text,rep,chrono:+c.chrono||0,duree:+c.duree||0,who:involved(ctx)};
+ let r=rep,voir=c.voir||'Voir la réponse';
+ if(c.type==='vote'&&!r){r=rnd(['L\'équipe du joueur le plus désigné GAGNE !','L\'équipe du joueur le plus désigné PERD !']);voir=c.voir||'Voir le verdict'}
+ g.cur={type:c.type,text,rep:r,voir,chrono:+c.chrono||0,duree:+c.duree||0,who:involved(ctx)};
 }
 function result(w){
  const g=S.game;stopTimer();
@@ -362,12 +338,15 @@ function undo(){
 /* ---------- chrono ---------- */
 // tm = {dur, left (ms restantes), end (si en marche), id, last} ; tm.end absent = en pause ; tm.over = terminé
 function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
-function startTimer(s){audio();stopTimer();tm={dur:s,left:s*1000};resumeTimer()}
-function resumeTimer(){if(!tm)return;audio();tm.end=Date.now()+tm.left;tm.id=setInterval(tick,100);tick()}
-function pauseTimer(){if(!tm||!tm.end)return;clearInterval(tm.id);tm.left=Math.max(0,tm.end-Date.now());tm.end=0}
+// s < 0 : chronomètre qui monte, sans bip (ex. « lève la main au bout de 60 secondes »)
+function startTimer(s){audio();stopTimer();tm=s<0?{up:true,acc:0}:{dur:s,left:s*1000};resumeTimer()}
+function resumeTimer(){if(!tm)return;audio();tm.end=tm.up?Date.now()-tm.acc:Date.now()+tm.left;tm.id=setInterval(tick,100);tick()}
+function pauseTimer(){if(!tm||!tm.end)return;clearInterval(tm.id);if(tm.up)tm.acc=Date.now()-tm.end;else tm.left=Math.max(0,tm.end-Date.now());tm.end=0}
+const upTxt=ms=>(ms/1000).toFixed(1).replace('.',',');
 function stopTimer(){if(tm){clearInterval(tm.id);tm=null}}
 function tick(){
  if(!tm)return;
+ if(tm.up){const ms=tm.end?Date.now()-tm.end:tm.acc;const el=$('#timer'),ring=$('#ring');if(el)el.textContent=upTxt(ms);if(ring)ring.style.strokeDashoffset=(1-(ms%60000)/60000)*RING;return}
  const ms=tm.end?Math.max(0,tm.end-Date.now()):tm.left;
  const left=Math.ceil(ms/1000);
  const el=$('#timer'),ring=$('#ring');
@@ -435,7 +414,7 @@ function vSetup(){
  <div class="panel"><h3>Nombre de manches</h3>
  <div class="seg">${ns.map(([v,l])=>`<button class="${S.opts.n===v?'on':''}" data-a="setn" data-v="${v}">${l}</button>`).join('')}</div></div>
  <div class="panel"><h3>Types de mini-jeux</h3>
- <div class="types">${Object.entries(TYPES).map(([k,t])=>`<button style="--tc:${t.c}" class="${S.opts.types.includes(k)?'on':''}" data-a="settype" data-v="${k}">${t.l}<br><span class="small muted" style="font-weight:500">${t.d}</span></button>`).join('')}</div>
+ <div class="types">${Object.entries(TYPES).filter(([k])=>!TYPES[k].hide).map(([k,t])=>`<button style="--tc:${t.c}" class="${S.opts.types.includes(k)?'on':''}" data-a="settype" data-v="${k}">${t.l}<br><span class="small muted" style="font-weight:500">${t.d}</span></button>`).join('')}</div>
  <p class="hint">${avail} cartes actives dans ces catégories.</p></div>
  <button class="big main" data-a="start" ${ok&&avail?'':'disabled'}>Lancer la partie</button>`;
 }
@@ -452,13 +431,18 @@ function vPlay(){
   let clock='';
   if(c.chrono){
    const run=tm&&tm.end,paused=tm&&!tm.end&&!tm.over,over=tm&&tm.over;
-   const ms=tm?(tm.end?Math.max(0,tm.end-Date.now()):tm.left):c.chrono*1000;
-   clock=`<div class="clock"><div class="ring"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="42"/><circle class="fgc" id="ring" cx="50" cy="50" r="42" stroke-dasharray="${RING}" stroke-dashoffset="${(1-ms/(c.chrono*1000))*RING}"/></svg><div class="timer${over?' done end':''}" id="timer">${over?'Temps<br>écoulé !':Math.ceil(ms/1000)}</div></div>
+   const up=c.chrono<0;
+   const ms=up?(tm?(tm.end?Date.now()-tm.end:tm.acc):0):tm?(tm.end?Math.max(0,tm.end-Date.now()):tm.left):c.chrono*1000;
+   const off=up?(1-(ms%60000)/60000)*RING:(1-ms/(c.chrono*1000))*RING;
+   clock=`<div class="clock"><div class="ring"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="42"/><circle class="fgc" id="ring" cx="50" cy="50" r="42" stroke-dasharray="${RING}" stroke-dashoffset="${off}"/></svg><div class="timer${over?' done end':''}${up?' up':''}" id="timer">${up?upTxt(ms):over?'Temps<br>écoulé !':Math.ceil(ms/1000)}</div></div>
    <div class="col">${run?`<button class="ghost" data-a="tpause">Pause</button>`:paused?`<button class="main" data-a="tresume">Reprendre</button>`:`<button class="main" data-a="timer" data-v="${c.chrono}">${over?'Relancer':'Lancer'} le chrono</button>`}
-   ${tm&&!over?`<button class="ghost" data-a="timer" data-v="${c.chrono}">Recommencer</button>`:`<span class="hint">${c.chrono} secondes</span>`}</div></div>`;
+   ${tm&&!over?`<button class="ghost" data-a="timer" data-v="${c.chrono}">Recommencer</button>`:`<span class="hint">${up?'Chronomètre':c.chrono+' secondes'}</span>`}</div></div>`;
   }
-  body=`<span class="ty">${t.l}${c.type==='regle'?` · ${c.duree||5} manches`:''}</span><div class="tx"><span>${fmt(c.text)}</span></div>
-  ${c.rep?`<div id="rep">${c.show?`<div class="rep">Réponse : ${fmt(c.rep)}</div>`:`<button class="ghost" data-a="rep" style="width:100%">Voir la réponse</button>`}</div>`:''}
+  const [main,...how]=c.text.split('\n\n');
+  const parts=c.rep?c.rep.split(/\s*\|\s*/):[],sh=c.shown||[],nb=i=>parts.length>1?' n°'+(i+1):'';
+  body=`<span class="ty">${t.l}${c.type==='regle'?` · ${c.duree||5} manches`:''}</span><div class="tx"><span>${fmt(main)}</span></div>
+  ${how.length?`<p class="how">${fmt(how.join('\n'))}</p>`:''}
+  ${parts.length?`<div id="rep" class="col">${parts.map((p,i)=>sh[i]?`<button class="rep${c.type==='vote'?' verdict':''}" data-a="rep" data-v="${i}">${parts.length>1?`<small>N°${i+1}</small>`:''}${fmt(p)}<small>Touche pour cacher</small></button>`:`<button class="ghost" data-a="rep" data-v="${i}" style="width:100%">${esc(c.voir||'Voir la réponse')}${nb(i)}</button>`).join('')}</div>`:''}
   ${clock}`;
  }
  if(c.type==='regle'&&!c.fin)act=`<button class="big main" data-a="res" data-v="ok">C'est parti, la règle commence</button>`;
@@ -504,7 +488,7 @@ function vEditor(){
  return `<div class="bar"><button class="back" data-a="go" data-v="home">‹ Accueil</button><span class="grow"></span><button class="main" data-a="edit" data-v="">+ Nouvelle carte</button></div>
  <h2>Éditeur de cartes</h2><p class="muted small">${S.deck.length} cartes, dont ${on} actives. Touche une carte pour la modifier, l'interrupteur pour l'activer ou la retirer des parties.</p>
  <input id="q" type="search" placeholder="Chercher une carte" value="${esc(ed.q)}">
- <div class="chips"><button class="${ed.f==='all'?'on':''}" data-a="filt" data-v="all">Toutes</button>${Object.entries(TYPES).map(([k,t])=>`<button class="${ed.f===k?'on':''}" data-a="filt" data-v="${k}">${t.l} · ${S.deck.filter(c=>c.type===k).length}</button>`).join('')}</div>
+ <div class="chips"><button class="${ed.f==='all'?'on':''}" data-a="filt" data-v="all">Toutes</button>${Object.entries(TYPES).filter(([k])=>!TYPES[k].hide).map(([k,t])=>`<button class="${ed.f===k?'on':''}" data-a="filt" data-v="${k}">${t.l} · ${S.deck.filter(c=>c.type===k).length}</button>`).join('')}</div>
  <div class="cl">${list.map(c=>`<div class="ci ${c.on?'':'off'}" style="--tc:${TYPES[c.type]?.c||'#888'}"><button class="t" data-a="edit" data-v="${esc(c.id)}"><small>${TYPES[c.type]?.l||c.type}${c.id[0]==='c'?' · perso':''}</small>${esc(c.text)}</button><button class="sw ${c.on?'on':''}" data-a="toggle" data-v="${esc(c.id)}" aria-label="Activer la carte" aria-pressed="${!!c.on}"><i></i></button></div>`).join('')||'<p class="muted">Aucune carte ici.</p>'}</div>
  <div class="panel"><h3>Sauvegarde</h3><p class="small muted">Tes cartes sont gardées dans ce téléphone. Copie-les de temps en temps pour ne pas les perdre, ou pour les passer sur un autre téléphone.</p>
  <div class="row"><button class="ghost" data-a="export">Copier mes cartes</button><button class="ghost" data-a="import">Coller des cartes</button></div>
@@ -539,19 +523,19 @@ function openEdit(id){
  const c=id?S.deck.find(x=>x.id===id):{id:'',type:ed.f!=='all'?ed.f:'duel',text:'',rep:'',chrono:0,duree:5,on:true};
  editing=id||null;
  modal(`<h3>${id?'Modifier la carte':'Nouvelle carte'}</h3>
- <label>Type<select id="e_type">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${c.type===k?'selected':''}>${t.l}</option>`).join('')}</select></label>
+ <label>Type<select id="e_type">${Object.entries(TYPES).filter(([k])=>!TYPES[k].hide||k===c.type).map(([k,t])=>`<option value="${k}" ${c.type===k?'selected':''}>${t.l}</option>`).join('')}</select></label>
  <label>Texte de la carte<textarea id="e_text" placeholder="Ex. : {joueur} raconte la pire soirée de {coequipier}…">${esc(c.text)}</textarea></label>
  <div><p class="hint" style="margin-bottom:6px">Insérer un prénom tiré au hasard :</p><div class="vars">${VARS.map(([k,d])=>`<button type="button" data-a="ins" data-v="${k}" title="${esc(d)}">{${k}}</button>`).join('')}</div>
- <p class="hint" style="margin-top:6px">{joueur} : quelqu'un au hasard · {adversaire} : quelqu'un de l'autre équipe · {coequipier} : quelqu'un de son équipe · {equipe} / {autreEquipe} : noms d'équipes · {lettre} : une lettre.</p></div>
- <label id="w_rep">Réponse (quiz)<input id="e_rep" value="${esc(c.rep)}"></label>
- <div class="row"><label>Chrono en secondes (0 = aucun)<input id="e_chrono" type="number" min="0" max="600" inputmode="numeric" value="${+c.chrono||0}"></label>
+ <p class="hint" style="margin-top:6px">{joueur} : quelqu'un au hasard · {adversaire} : quelqu'un de l'autre équipe · {coequipier} : quelqu'un de son équipe · {equipe} / {autreEquipe} : noms d'équipes · {lettre} : une lettre. Une ligne vide sépare le jeu de sa règle, affichée en petit.</p></div>
+ <label id="w_rep">Secret ou réponse, caché derrière un bouton (sépare par | pour en mettre plusieurs)<input id="e_rep" value="${esc(c.rep)}"></label>
+ <div class="row"><label>Chrono en secondes (0 = aucun, -1 = chronomètre)<input id="e_chrono" type="number" min="-1" max="600" inputmode="numeric" value="${+c.chrono||0}"></label>
  <label id="w_duree">Durée de la règle (manches)<input id="e_duree" type="number" min="1" max="30" inputmode="numeric" value="${+c.duree||5}"></label></div>
  <div id="e_prev"></div>
  <div class="row"><button type="button" class="ghost" data-a="preview">Aperçu</button><button class="main" data-a="saveCard">Enregistrer</button></div>
  ${id?`<button class="ghost" data-a="delCard" style="color:#ff8a80">Supprimer cette carte</button>`:''}`);
  syncEdit();
 }
-function syncEdit(){const t=$('#e_type')?.value;if(!t)return;$('#w_rep').style.display=t==='quiz'?'':'none';$('#w_duree').style.display=t==='regle'?'':'none'}
+function syncEdit(){const t=$('#e_type')?.value;if(!t)return;$('#w_rep').style.display=t==='regle'||t==='vote'?'none':'';$('#w_duree').style.display=t==='regle'?'':'none'}
 
 /* ---------- actions ---------- */
 const A={
@@ -563,7 +547,7 @@ const A={
  settype:k=>{const t=S.opts.types;const i=t.indexOf(k);i>=0?t.splice(i,1):t.push(k);save();render()},
  start:()=>{if(S.game&&!S.game.done&&S.game.hist.length)ask('Une partie est en cours. En lancer une nouvelle ?',newGame,'Nouvelle partie');else newGame()},
  res:v=>result(v==='0'?0:v==='1'?1:v==='nul'?null:v),
- rep:()=>{S.game.cur.show=true;save();render()},
+ rep:i=>{const c=S.game.cur;c.shown=c.shown||[];c.shown[+i]=!c.shown[+i];save();render()},
  timer:s=>{startTimer(+s);render()},
  undo:()=>undo(),
  quit:()=>go('home'),
@@ -580,7 +564,7 @@ const A={
  preview:()=>{const txt=$('#e_text').value;if(!S.players.length){$('#e_prev').innerHTML='<p class="hint">Ajoute des joueurs pour voir un aperçu avec de vrais prénoms.</p>';return}
   const g={used:{}},ctx={};$('#e_prev').innerHTML=`<div class="rep" style="font-weight:600">${fmt(resolve(txt,g,ctx))}</div>`},
  saveCard:()=>{const text=$('#e_text').value.trim();if(!text){toast('Écris un texte pour la carte');return}
-  const d={type:$('#e_type').value,text,rep:$('#e_rep').value.trim(),chrono:Math.max(0,+$('#e_chrono').value||0),duree:Math.max(1,+$('#e_duree').value||5)};
+  const d={type:$('#e_type').value,text,rep:$('#e_rep').value.trim(),chrono:Math.max(-1,+$('#e_chrono').value||0),duree:Math.max(1,+$('#e_duree').value||5)};
   if(editing)Object.assign(S.deck.find(x=>x.id===editing),d);else S.deck.unshift({id:'c'+Date.now().toString(36),on:true,...d});
   save();close();render();toast('Carte enregistrée')},
  delCard:()=>{const id=editing;ask('Supprimer cette carte ?',()=>{S.deck=S.deck.filter(x=>x.id!==id);if(id[0]==='g'&&!S.deleted.includes(id))S.deleted.push(id);save();render();toast('Carte supprimée')},'Supprimer')},
@@ -589,9 +573,9 @@ const A={
  copy:async()=>{const t=$('#x');try{await navigator.clipboard.writeText(t.value);toast('Copié')}catch(e){t.select();toast('Sélectionné : copie-le à la main')}},
  import:()=>modal(`<h3>Coller des cartes</h3><p class="small muted">Colle ici un texte obtenu avec « Copier mes cartes ». Il remplacera toutes les cartes actuelles.</p><textarea id="x" placeholder="Colle le texte ici"></textarea><div class="row"><button data-a="close">Annuler</button><button class="main" data-a="doImport">Importer</button></div>`),
  doImport:()=>{try{const d=JSON.parse($('#x').value);const cards=(d.cards||d).filter(c=>c&&TYPES[c.type]&&typeof c.text==='string');if(!cards.length)throw 0;
-  S.deck=cards.map(c=>({id:String(c.id||('c'+Math.random().toString(36).slice(2))),type:c.type,text:c.text,rep:c.rep||'',chrono:+c.chrono||0,duree:+c.duree||5,on:c.on!==false}));
+  S.deck=cards.map(c=>({id:String(c.id||('c'+Math.random().toString(36).slice(2))),type:c.type,text:c.text,rep:c.rep||'',voir:c.voir||'',chrono:+c.chrono||0,duree:+c.duree||5,on:c.on!==false}));
   S.deleted=DEFAULT.map(c=>c.id).filter(id=>!S.deck.some(c=>c.id===id));save();close();render();toast(cards.length+' cartes importées')}catch(e){toast('Texte non reconnu')}},
- reset:()=>ask('Remettre les 52 cartes de base ? Tes cartes perso sont gardées.',()=>{S.deleted=[];S.deck=[...DEFAULT.map(c=>({...c,on:true})),...S.deck.filter(c=>c.id[0]==='c')];save();render();toast('Cartes de base restaurées')},'Remettre'),
+ reset:()=>ask('Remettre les '+DEFAULT.length+' cartes de base ? Tes cartes perso sont gardées.',()=>{S.deleted=[];S.deck=[...DEFAULT.map(c=>({...c,on:true})),...S.deck.filter(c=>c.id[0]==='c')];save();render();toast('Cartes de base restaurées')},'Remettre'),
  yes:()=>{const f=onYes;onYes=null;close();f&&f()},
  close:(v,el,e)=>{if(e.target===el)close()}
 };
